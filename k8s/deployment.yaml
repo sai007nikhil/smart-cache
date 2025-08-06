@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartcache
+  labels:
+    app: smartcache
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: smartcache
+  template:
+    metadata:
+      labels:
+        app: smartcache
+    spec:
+      containers:
+      - name: smartcache
+        image: smartcache:latest
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 50051
+          name: grpc
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: CACHE_MAX_SIZE
+          value: "104857600"
+        - name: EVICTION_POLICY
+          value: "hybrid"
+        - name: PERSISTENCE_ENABLED
+          value: "true"
+        - name: PERSISTENCE_BACKEND
+          value: "bolt"
+        - name: LOG_LEVEL
+          value: "info"
+        volumeMounts:
+        - name: cache-data
+          mountPath: /data
+        - name: config
+          mountPath: /root/config.yaml
+          subPath: config.yaml
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: cache-data
+        persistentVolumeClaim:
+          claimName: smartcache-pvc
+      - name: config
+        configMap:
+          name: smartcache-config

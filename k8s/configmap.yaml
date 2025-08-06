@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smartcache-config
+data:
+  config.yaml: |
+    server:
+      mode: http
+      port: 8080
+      grpc_port: 50051
+      enable_tls: false
+      max_workers: 100
+    
+    cache:
+      max_size: 104857600
+      default_ttl: 0
+      gc_interval: 60s
+      shard_count: 32
+      max_entry_size: 10485760
+    
+    eviction:
+      policy: hybrid
+      hybrid_alpha: 0.5
+      hybrid_beta: 0.5
+      threshold: 0.9
+    
+    persistence:
+      enabled: true
+      backend: bolt
+      path: /data
+      snapshot_interval: 5m
+      wal_enabled: true
+      flush_on_shutdown: true
+      persist_metadata: true
+    
+    monitoring:
+      metrics_enabled: true
+      metrics_port: 9090
+      log_level: info
+      log_format: json
